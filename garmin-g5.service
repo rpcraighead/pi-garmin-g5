@@ -1,0 +1,25 @@
+[Unit]
+Description=Standalone Raspberry Pi 3 Garmin G5 Display (X-Plane 12)
+After=network-online.target systemd-user-sessions.service garmin-g5-setup.service
+Wants=network-online.target garmin-g5-setup.service
+Conflicts=getty@tty1.service
+
+[Service]
+Type=simple
+User=ron
+SupplementaryGroups=dialout video render input
+WorkingDirectory=/home/ron/pi-garmin-g5
+Environment=PYTHONUNBUFFERED=1
+Environment=SDL_VIDEODRIVER=dummy
+TTYPath=/dev/tty1
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+TTYReset=yes
+TTYVHangup=yes
+ExecStart=/usr/bin/python3 /home/ron/pi-garmin-g5/main.py --fullscreen --fbdev /dev/fb0
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

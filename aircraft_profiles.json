@@ -1,0 +1,62 @@
+{
+  "Cessna 172S Skyhawk": {
+    "red_low_min": 20,
+    "red_low_max": 40,
+    "vso": 40,
+    "vs1": 48,
+    "vfe": 85,
+    "vno": 129,
+    "vne": 163,
+    "bugs": [
+      {"label": "R", "speed": 55, "color": [0, 220, 255]},
+      {"label": "X", "speed": 62, "color": [0, 220, 255]},
+      {"label": "G", "speed": 68, "color": [0, 220, 255]},
+      {"label": "Y", "speed": 74, "color": [0, 220, 255]}
+    ]
+  },
+  "Piper PA-28-181 Archer": {
+    "red_low_min": 20,
+    "red_low_max": 45,
+    "vso": 45,
+    "vs1": 50,
+    "vfe": 102,
+    "vno": 125,
+    "vne": 154,
+    "bugs": [
+      {"label": "R", "speed": 55, "color": [0, 220, 255]},
+      {"label": "X", "speed": 64, "color": [0, 220, 255]},
+      {"label": "Y", "speed": 76, "color": [0, 220, 255]},
+      {"label": "G", "speed": 76, "color": [0, 220, 255]}
+    ]
+  },
+  "Cirrus SR22": {
+    "red_low_min": 20,
+    "red_low_max": 60,
+    "vso": 60,
+    "vs1": 70,
+    "vfe": 119,
+    "vno": 178,
+    "vne": 204,
+    "bugs": [
+      {"label": "R", "speed": 80, "color": [0, 220, 255]},
+      {"label": "X", "speed": 88, "color": [0, 220, 255]},
+      {"label": "G", "speed": 96, "color": [0, 220, 255]},
+      {"label": "Y", "speed": 101, "color": [0, 220, 255]}
+    ]
+  },
+  "Beechcraft Baron 58": {
+    "red_low_min": 20,
+    "red_low_max": 74,
+    "vso": 74,
+    "vs1": 84,
+    "vfe": 122,
+    "vno": 195,
+    "vne": 223,
+    "bugs": [
+      {"label": "X", "speed": 92, "color": [0, 220, 255]},
+      {"label": "Y", "speed": 105, "color": [0, 220, 255]},
+      {"label": "G", "speed": 115, "color": [0, 220, 255]},
+      {"label": "V", "speed": 84, "color": [232, 38, 38]}
+    ]
+  }
+}

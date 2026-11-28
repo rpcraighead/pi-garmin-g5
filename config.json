@@ -1,0 +1,52 @@
+{
+  "xplane_host": "192.168.1.100",
+  "xplane_port": 49000,
+  "rate_hz": 30,
+  "rx_timeout_s": 2.5,
+  "initial_page": "pfd",
+  "show_knob_badge": true,
+  "display": {
+    "width": 640,
+    "height": 480,
+    "fps": 30,
+    "fullscreen": false,
+    "hide_cursor": true
+  },
+  "remote_control": {
+    "enabled": true,
+    "http_port": 8085,
+    "udp_port": 49005,
+    "xplane_page_dref": null
+  },
+  "screensaver": {
+    "enabled": true,
+    "idle_delay_s": 4.0,
+    "page_switch_s": 10.0,
+    "show_banner": true
+  },
+  "aircraft_profile": "Cessna 172S Skyhawk",
+  "vspeeds": {
+    "red_low_min": 20,
+    "red_low_max": 40,
+    "vso": 40,
+    "vs1": 48,
+    "vfe": 85,
+    "vno": 129,
+    "vne": 163,
+    "bugs": [
+      {"label": "R", "speed": 55, "color": [0, 220, 255]},
+      {"label": "X", "speed": 62, "color": [0, 220, 255]},
+      {"label": "G", "speed": 68, "color": [0, 220, 255]},
+      {"label": "Y", "speed": 74, "color": [0, 220, 255]}
+    ]
+  },
+  "rsg_serial": {
+    "enabled": true,
+    "port": "auto",
+    "baudrate": 115200,
+    "cw_tokens": ["ENC_CW", "ENC1_UP", "ENC_UP", "ENC_G5_UP", "ENC_KNOB_UP", "KNOB_CW", "CW"],
+    "ccw_tokens": ["ENC_CCW", "ENC1_DN", "ENC_DN", "ENC_G5_DN", "ENC_KNOB_DN", "KNOB_CCW", "CCW"],
+    "press_tokens": ["BTN_ENC", "BTN_KNOB", "BTN_G5_KNOB", "ENC_BTN", "BTN1", "PRESS"],
+    "power_tokens": ["BTN_PWR", "BTN_POWER", "BTN_G5_PWR", "POWER"]
+  }
+}
