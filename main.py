@@ -12,25 +12,13 @@ from pathlib import Path
 
 import pygame
 
+from g5_controls import apply_knob_step
 from g5_renderer import G5Renderer, H, W
 from remote_control import RemoteControlServer
 from rsg_serial import RealSimGearSerial, probe_serial
 from xplane_udp import DemoFlightSource, XPlaneUDPClient
 
 CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
-
-
-def apply_knob_step(source: XPlaneUDPClient | DemoFlightSource, mode: str, direction: int) -> None:
-    if direction == 0:
-        return
-    if mode == "BARO":
-        source.send_cmnd("sim/instruments/barometer_up" if direction > 0 else "sim/instruments/barometer_down")
-    elif mode == "HDG":
-        source.send_cmnd("sim/autopilot/heading_up" if direction > 0 else "sim/autopilot/heading_down")
-    elif mode == "ALT":
-        source.send_cmnd("sim/autopilot/altitude_up" if direction > 0 else "sim/autopilot/altitude_down")
-    elif mode == "OBS":
-        source.send_cmnd("sim/radios/obs_HSI_up" if direction > 0 else "sim/radios/obs_HSI_down")
 
 
 class ScreensaverController:

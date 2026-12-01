@@ -1,0 +1,43 @@
+name: Build G5 Desktop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            name: linux-x64
+            binary: G5Desktop
+          - runner: windows-2025
+            name: windows-x64
+            binary: G5Desktop.exe
+    runs-on: ${{ matrix.runner }}
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-desktop-build.txt pytest
+      - run: python -m pytest -q
+      - run: python scripts/build_desktop.py
+      # The GUI Windows executable does not attach a console. The Python parent
+      # waits on its process handle, then verifies it rendered an actual frame.
+      - run: python scripts/smoke_desktop.py dist/${{ matrix.binary }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g5-desktop-${{ matrix.name }}
+          path: |
+            dist/${{ matrix.binary }}
+            README-desktop.md
+            LICENSE
+            third_party_licenses/
+          if-no-files-found: error

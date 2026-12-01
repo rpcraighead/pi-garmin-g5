@@ -1,7 +1,12 @@
 .venv/
+.venv-desktop/
 __pycache__/
 *.pyc
 *.pyo
 config.local.json
 .DS_Store
 *.log
+
+# Native desktop build outputs
+/build/
+/dist/

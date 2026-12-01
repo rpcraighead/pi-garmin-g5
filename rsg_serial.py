@@ -5,8 +5,7 @@ from __future__ import annotations
 import glob
 import queue
 import threading
-import time
-from typing import Any
+from typing import Any, Callable
 
 
 def parse_rsg_token(line: str, cfg: dict[str, Any]) -> str | None:
@@ -31,6 +30,8 @@ def parse_rsg_token(line: str, cfg: dict[str, Any]) -> str | None:
             if base == p or tok == p or tok.startswith(p + " "):
                 return evt
 
+    if cfg.get("strict_tokens", False):
+        return None
     if "CW" in base and "CCW" not in base:
         return "CW"
     if "CCW" in base:
@@ -57,12 +58,40 @@ def find_serial_port(configured: str) -> str | None:
     return candidates[0] if candidates else None
 
 
+class SerialLineFramer:
+    """Handle split USB reads, CR/LF, and drop overlong lines in their entirety."""
+
+    def __init__(self):
+        self.buffer = bytearray()
+        self.discarding = False
+
+    def feed(self, chunk):
+        for byte in chunk:
+            if byte in (10, 13):
+                if self.buffer and not self.discarding:
+                    yield bytes(self.buffer)
+                self.buffer.clear()
+                self.discarding = False
+            elif not self.discarding:
+                if len(self.buffer) == 128:
+                    self.buffer.clear()
+                    self.discarding = True
+                else:
+                    self.buffer.append(byte)
+
+
 class RealSimGearSerial:
     """Non-blocking background reader for the RealSimGear G5 knob/button USB interface."""
 
-    def __init__(self, cfg: dict[str, Any], port_override: str | None = None) -> None:
-        self.cfg = cfg
+    def __init__(
+        self, cfg: dict[str, Any], port_override: str | None = None,
+        *, discover: Callable[[str], str | None] = find_serial_port, strict_tokens: bool = False,
+    ) -> None:
+        self.cfg = dict(cfg, strict_tokens=True) if strict_tokens else cfg
         self.port_override = port_override
+        self.discover = discover
+        self.strict_tokens = strict_tokens
+        self.last_error: str | None = None
         self.events: queue.SimpleQueue[str] = queue.SimpleQueue()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -74,6 +103,7 @@ class RealSimGearSerial:
         try:
             import serial  # noqa: F401
         except ImportError:
+            self.last_error = "pyserial is not installed"
             return
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
@@ -97,9 +127,9 @@ class RealSimGearSerial:
 
         baud = int(self.cfg.get("baudrate", 115200))
         while not self._stop.is_set():
-            port = find_serial_port(self.port_override or str(self.cfg.get("port", "auto")))
+            port = self.discover(self.port_override or str(self.cfg.get("port", "auto")))
             if not port:
-                time.sleep(2.0)
+                self._stop.wait(2.0)
                 continue
             try:
                 with serial.Serial(port, baudrate=baud, timeout=0.2, dsrdtr=False, rtscts=False) as ser:
@@ -109,22 +139,30 @@ class RealSimGearSerial:
                     except Exception:
                         pass
                     self.active_port = port
+                    self.last_error = None
                     print(f"[RSG] Connected to {port} @ {baud} baud", flush=True)
+                    framer = SerialLineFramer() if self.strict_tokens else None
                     while not self._stop.is_set():
-                        raw = ser.readline()
-                        if not raw:
-                            continue
-                        line = raw.decode("ascii", errors="ignore").strip()
-                        if not line or line.startswith("\\") or line.startswith("#"):
-                            continue
-                        evt = parse_rsg_token(line, self.cfg)
-                        print(f"[RSG] RX {line!r} -> {evt}", flush=True)
-                        if evt:
-                            self.events.put(evt)
+                        if framer is None:
+                            lines = (ser.readline(),)
+                        else:
+                            chunk = ser.read(min(ser.in_waiting, 256) or 1)
+                            lines = framer.feed(chunk)
+                        for raw in lines:
+                            line = raw.decode("ascii", errors="replace").strip()
+                            if not line or line.startswith(("\\", "#")):
+                                continue
+                            evt = parse_rsg_token(line, self.cfg)
+                            if not self.strict_tokens:
+                                print(f"[RSG] RX {line!r} -> {evt}", flush=True)
+                            if evt:
+                                self.events.put(evt)
             except Exception as exc:
                 print(f"[RSG] Serial error on {port}: {exc}", flush=True)
+                self.last_error = str(exc)
                 self.active_port = None
-                time.sleep(2.0)
+                self._stop.wait(2.0)
+        self.active_port = None
 
 
 def probe_serial(port: str | None = None, baudrate: int = 115200) -> int:

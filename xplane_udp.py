@@ -216,12 +216,15 @@ class XPlaneUDPClient:
         rate_hz: int = 30,
         rx_timeout_s: float = 2.5,
         page_dref: str | None = None,
+        local_only: bool = False,
     ) -> None:
         self.host = host
         self.port = int(port)
         self.rate_hz = int(rate_hz)
         self.rx_timeout_s = float(rx_timeout_s)
         self.page_dref = page_dref
+        self.local_only = local_only
+        self._core_rx: dict[int, float] = {}
         self._lock = threading.Lock()
         self._state = G5State()
         self._sock: socket.socket | None = None
@@ -237,7 +240,7 @@ class XPlaneUDPClient:
     def start(self) -> None:
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._sock.settimeout(0.25)
-        self._sock.bind(("0.0.0.0", 0))
+        self._sock.bind(("127.0.0.1" if self.local_only else "0.0.0.0", 0))
         self._subscribe(self.rate_hz)
         self._thread = threading.Thread(target=self._rx_loop, daemon=True)
         self._thread.start()
@@ -285,24 +288,31 @@ class XPlaneUDPClient:
         while not self._stop.is_set() and self._sock is not None:
             now = time.monotonic()
             try:
-                data, _ = self._sock.recvfrom(4096)
+                data, peer = self._sock.recvfrom(4096)
                 pairs = parse_rref_response(data)
+                if self.local_only:
+                    pairs = [(idx, val) for idx, val in pairs if idx in _IDX_TO_FIELD] if peer[0] == "127.0.0.1" else []
                 if pairs:
                     with self._lock:
                         for idx, val in pairs:
                             attr = _IDX_TO_FIELD.get(idx)
                             if attr:
                                 setattr(self._state, attr, val)
+                            if self.local_only and idx in (1, 2, 3, 6, 7):
+                                self._core_rx[idx] = now
                         self._state.last_rx_time = now
-                        self._state.connected = True
+                        self._state.connected = self._core_is_fresh(now)
             except TimeoutError:
                 pass
-            except OSError:
-                break
+            except OSError as exc:
+                # Windows reports ICMP Port Unreachable as WSAECONNRESET when
+                # X-Plane has not started yet. Keep retrying on the same socket.
+                if not self.local_only or getattr(exc, "winerror", None) != 10054:
+                    break
 
             with self._lock:
                 age = now - self._state.last_rx_time if self._state.last_rx_time else 999.0
-                if age > self.rx_timeout_s:
+                if age > self.rx_timeout_s or not self._core_is_fresh(now):
                     self._state.connected = False
 
             if not self._state.connected and (now - last_resub) >= 5.0:
@@ -312,11 +322,16 @@ class XPlaneUDPClient:
                     pass
                 last_resub = now
 
+    def _core_is_fresh(self, now: float) -> bool:
+        return not self.local_only or (
+            len(self._core_rx) == 5 and now - min(self._core_rx.values()) <= self.rx_timeout_s
+        )
+
     def snapshot(self) -> G5State:
         with self._lock:
             now = time.monotonic()
             s = G5State(**self._state.__dict__)
-            if s.last_rx_time == 0.0 or (now - s.last_rx_time) > self.rx_timeout_s:
+            if s.last_rx_time == 0.0 or (now - s.last_rx_time) > self.rx_timeout_s or not self._core_is_fresh(now):
                 s.connected = False
             return s
 

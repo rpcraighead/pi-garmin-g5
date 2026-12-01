@@ -4,6 +4,8 @@ Turn a **Raspberry Pi 3** + **RealSimGear G5** (or any 640×480 HDMI monitor) in
 
 Tested on real Raspberry Pi 3 (`armv7l`, Raspberry Pi OS Lite Trixie) driving a RealSimGear G5v2 directly over HDMI (`/dev/fb0`) and USB serial (`/dev/ttyACM0`) at **`~25 FPS` (`40.46 ms/frame`)** in pure Python + Pygame.
 
+
+For a G5 bezel connected directly to a Windows or Linux PC, see [G5 Desktop](README-desktop.md). The Pi setup below is unchanged.
 ---
 
 ## Screenshots (Native `640×480`)
