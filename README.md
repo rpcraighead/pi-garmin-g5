@@ -8,6 +8,12 @@ Tested on real Raspberry Pi 3 (`armv7l`, Raspberry Pi OS Lite Trixie) driving a 
 For a G5 bezel connected directly to a Windows or Linux PC, see [G5 Desktop](README-desktop.md). The Pi setup below is unchanged.
 ---
 
+## Architecture and verification
+
+X-Plane sends UDP flight data to the renderer. The Pi drives the display over HDMI and reads bezel controls over USB serial. The offline demo checks rendering without a simulator; check simulator data and bezel inputs separately before relying on a live setup. The approximately 25 FPS result above applies to the tested Pi 3, not all hardware or the desktop port.
+
+Keep the UDP feed on a trusted simulator LAN. Replace the documentation-only address `192.0.2.10` in the sample with your simulator host locally.
+
 ## Screenshots (Native `640×480`)
 
 | PFD Attitude + Autopilot Scoreboard | HSI (GPS Mode + Wind + Bearing) |
@@ -67,7 +73,7 @@ cd ~/pi-garmin-g5
 Edit `config.json` and set `"xplane_host"` to the LAN IP of the PC running X-Plane 12:
 ```json
 {
-  "xplane_host": "192.168.1.100",
+  "xplane_host": "192.0.2.10",
   "xplane_port": 49000
 }
 ```
